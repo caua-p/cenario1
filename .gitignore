@@ -1,0 +1,10 @@
+mosquitto/certs/
+mosquitto/config/passwd
+resultados/
+mosquitto/certs/*.key
+mosquitto/certs/*.crt
+mosquitto/certs/*.srl
+mosquitto/config/passwd
+resultados/
+__pycache__/
+*.pyc

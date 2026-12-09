@@ -1,0 +1,51 @@
+x-iot: &iot
+  build: .
+  image: seguranca-residencial-iot:1.0
+  environment:
+    - MQTT_HOST=mosquitto
+  volumes:
+    - ./mosquitto/certs/ca.crt:/app/certs/ca.crt:ro
+  depends_on:
+    - mosquitto
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: mosquitto
+    ports:
+      - "8883:8883"
+    volumes:
+      - ./mosquitto/config:/mosquitto/config:ro
+      - ./mosquitto/certs/ca.crt:/mosquitto/certs/ca.crt:ro
+      - ./mosquitto/certs/server.crt:/mosquitto/certs/server.crt:ro
+      - ./mosquitto/certs/server.key:/mosquitto/certs/server.key:ro
+    restart: unless-stopped
+
+  atuador:
+    <<: *iot
+    command: ["src/atuador_sim.py", "--modo", "presente", "--desliga_apos", "10"]
+    restart: unless-stopped
+
+  monitor:
+    <<: *iot
+    command: ["src/monitor.py"]
+    restart: unless-stopped
+
+  sensores:
+    <<: *iot
+    command: ["src/sensores_vivos.py"]
+    restart: unless-stopped
+
+  # Os serviços abaixo só rodam sob demanda (não sobem com "up"):
+  painel:
+    <<: *iot
+    profiles: ["tools"]
+    command: ["src/painel.py"]
+    tty: true
+
+  simulador:
+    <<: *iot
+    profiles: ["tools"]
+    volumes:
+      - ./mosquitto/certs/ca.crt:/app/certs/ca.crt:ro
+      - ./resultados:/app/resultados
